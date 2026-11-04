@@ -1,0 +1,18 @@
+[package]
+name = "agent-guard"
+version = "0.1.0"
+edition = "2021"
+description = "A non-executing, deny-by-default command policy decision point"
+license = "MIT"
+repository = "https://example.invalid/agent-guard"
+build = "build.rs"
+
+[dependencies]
+fs2 = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+toml = "0.5"
+
+[dev-dependencies]
+tempfile = "=3.8.1"

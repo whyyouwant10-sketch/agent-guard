@@ -1,0 +1,28 @@
+version = "0.1"
+
+[defaults]
+executable = "deny"
+filesystem = "deny"
+network = "deny"
+environment = "deny"
+shell = "deny"
+on_audit_error = "deny"
+
+[sandbox]
+root = "/tmp/agent-guard-fixture"
+follow_symlinks = false
+
+[[executables]]
+id = "curl"
+path = "/usr/bin/curl"
+
+[[network]]
+id = "docs"
+host = "docs.example.test"
+ports = [443]
+protocols = ["https"]
+
+[audit]
+path = "/tmp/agent-guard-fixture/network-events.jsonl"
+hash_arguments = true
+sync = true

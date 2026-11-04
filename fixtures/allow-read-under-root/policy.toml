@@ -1,0 +1,28 @@
+version = "0.1"
+
+[defaults]
+executable = "deny"
+filesystem = "deny"
+network = "deny"
+environment = "deny"
+shell = "deny"
+on_audit_error = "deny"
+
+[sandbox]
+root = "/tmp/agent-guard-fixture"
+allow_cwd = [".", "src"]
+follow_symlinks = false
+
+[[executables]]
+id = "cat"
+path = "/bin/cat"
+
+[[paths]]
+id = "source-read"
+operation = "read"
+prefix = "src"
+
+[audit]
+path = "/tmp/agent-guard-fixture/events.jsonl"
+hash_arguments = true
+sync = true

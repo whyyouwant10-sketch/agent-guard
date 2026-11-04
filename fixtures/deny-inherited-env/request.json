@@ -1,0 +1,1 @@
+{"request_id":"fixture-env","argv":["/bin/cat","src/main.rs"],"env":{"PATH":"/usr/bin"}}

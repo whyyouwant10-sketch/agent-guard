@@ -1,6 +1,7 @@
 //! Pure policy evaluation for command requests. This crate never executes a command.
 
 use fs2::FileExt;
+use serde::de::{self, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -216,12 +217,115 @@ pub fn parse_policy(bytes: &[u8], path: Option<&Path>) -> Result<(Policy, String
         .map(|p| p.extension().and_then(|s| s.to_str()) == Some("json"))
         .unwrap_or(false)
     {
+        reject_duplicate_json_keys(text)?;
         serde_json::from_str(text).map_err(|e| EngineError(format!("policy_invalid: {e}")))?
     } else {
         toml::from_str(text).map_err(|e| EngineError(format!("policy_invalid: {e}")))?
     };
     validate_policy(&policy)?;
     Ok((policy, hex_digest(bytes)))
+}
+
+fn reject_duplicate_json_keys(text: &str) -> Result<(), EngineError> {
+    struct NoDuplicateKeys;
+
+    impl<'de> DeserializeSeed<'de> for NoDuplicateKeys {
+        type Value = ();
+
+        fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
+        where
+            D: Deserializer<'de>,
+        {
+            deserializer.deserialize_any(NoDuplicateKeys)
+        }
+    }
+
+    impl<'de> Visitor<'de> for NoDuplicateKeys {
+        type Value = ();
+
+        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            formatter.write_str("a JSON value without duplicate object keys")
+        }
+
+        fn visit_bool<E>(self, _value: bool) -> Result<Self::Value, E>
+        where
+            E: de::Error,
+        {
+            Ok(())
+        }
+
+        fn visit_i64<E>(self, _value: i64) -> Result<Self::Value, E>
+        where
+            E: de::Error,
+        {
+            Ok(())
+        }
+
+        fn visit_u64<E>(self, _value: u64) -> Result<Self::Value, E>
+        where
+            E: de::Error,
+        {
+            Ok(())
+        }
+
+        fn visit_f64<E>(self, _value: f64) -> Result<Self::Value, E>
+        where
+            E: de::Error,
+        {
+            Ok(())
+        }
+
+        fn visit_str<E>(self, _value: &str) -> Result<Self::Value, E>
+        where
+            E: de::Error,
+        {
+            Ok(())
+        }
+
+        fn visit_none<E>(self) -> Result<Self::Value, E>
+        where
+            E: de::Error,
+        {
+            Ok(())
+        }
+
+        fn visit_unit<E>(self) -> Result<Self::Value, E>
+        where
+            E: de::Error,
+        {
+            Ok(())
+        }
+
+        fn visit_seq<A>(self, mut sequence: A) -> Result<Self::Value, A::Error>
+        where
+            A: SeqAccess<'de>,
+        {
+            while sequence.next_element_seed(NoDuplicateKeys)?.is_some() {}
+            Ok(())
+        }
+
+        fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+        where
+            A: MapAccess<'de>,
+        {
+            let mut keys = BTreeSet::new();
+            while let Some(key) = map.next_key::<String>()? {
+                if !keys.insert(key) {
+                    return Err(de::Error::custom("duplicate JSON object key"));
+                }
+                map.next_value_seed(NoDuplicateKeys)?;
+            }
+            Ok(())
+        }
+    }
+
+    let mut deserializer = serde_json::Deserializer::from_str(text);
+    deserializer
+        .deserialize_any(NoDuplicateKeys)
+        .map_err(|error| EngineError(format!("policy_invalid: {error}")))?;
+    deserializer
+        .end()
+        .map_err(|error| EngineError(format!("policy_invalid: {error}")))
 }
 
 pub fn parse_request(bytes: &[u8]) -> Result<CommandRequest, EngineError> {

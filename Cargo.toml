@@ -4,7 +4,10 @@ version = "0.1.0"
 edition = "2021"
 description = "A non-executing, deny-by-default command policy decision point"
 license = "MIT"
-repository = "https://example.invalid/agent-guard"
+repository = "https://github.com/whyyouwant10-sketch/agent-guard"
+homepage = "https://github.com/whyyouwant10-sketch/agent-guard"
+keywords = ["agent", "policy", "security", "sandbox", "cli"]
+categories = ["command-line-utilities", "development-tools"]
 build = "build.rs"
 
 [dependencies]
